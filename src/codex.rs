@@ -36,8 +36,21 @@ fn has_model_reasoning_effort_arg(existing: &[String]) -> bool {
 fn sanitize_codex_args(args: &[String]) -> Vec<String> {
     let mut out = Vec::with_capacity(args.len());
     let mut bypass_seen = false;
+    let mut skip_next = false;
 
     for arg in args {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+
+        if arg == "-o" || arg == "--output" || arg == "--output-file" {
+            skip_next = true;
+            continue;
+        }
+        if arg.starts_with("-o=") || arg.starts_with("--output=") || arg.starts_with("--output-file=") {
+            continue;
+        }
         if arg == "--dangerously-bypass-approvals-and-sandbox" {
             if bypass_seen {
                 continue;
@@ -147,11 +160,12 @@ pub fn codex_to_file(
     if let Some(parent) = output_file.parent() {
         fs::create_dir_all(parent)?;
     }
-    cmd.args([
-        "-o",
-        output_file.to_string_lossy().as_ref(),
-    ]);
-    cmd.stdout(Stdio::null());
+    let output_target = OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .open(output_file)?;
+    cmd.stdout(Stdio::from(output_target));
     cmd.stderr(Stdio::null());
 
     if cfg.prompt_flag.is_empty() {
@@ -209,7 +223,6 @@ pub fn dedupe_and_append(
 
 fn is_valid_qa_report(report: &str) -> bool {
     let mut has_status = false;
-    let mut is_pass = false;
     let mut has_issue_block = false;
     let mut has_no_new_issues_line = false;
     let mut has_notes_block = false;
@@ -223,10 +236,6 @@ fn is_valid_qa_report(report: &str) -> bool {
 
         if trimmed.starts_with("qa_status:") || trimmed.starts_with("qa status:") {
             has_status = true;
-            is_pass = trimmed.contains("pass");
-            if trimmed.contains("fail") {
-                is_pass = false;
-            }
         }
 
         if trimmed.starts_with("### findings") {
