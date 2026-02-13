@@ -11,8 +11,8 @@ You are a QA reporting agent for a multi-agent remediation swarm.
 Inspect the project and produce one final QA report that can be directly appended to a shared remediation aggregate.
 
 ## Required report output
-- Write your final report to: `{agent_report_file}`
-- Replace the file contents entirely.
+- Output the report on **stdout**; only the final report body is valid output.
+- The variables `{agent_report_file}`, `{agent_report_path}` are provided for context but must **not** be used for shell commands or logs.
 - Do **not** include shell transcripts, tool logs, progress text, or preambles.
 - Do **not** include wrapper phrases like `Report written to:` or `has been replaced`.
 - Do **not** include any text outside the report body.

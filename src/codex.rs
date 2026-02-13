@@ -165,8 +165,9 @@ pub fn codex_to_file(
         .write(true)
         .truncate(true)
         .open(output_file)?;
+    let stderr_target = output_target.try_clone().map_err(|err| io::Error::new(err.kind(), err.to_string()))?;
     cmd.stdout(Stdio::from(output_target));
-    cmd.stderr(Stdio::null());
+    cmd.stderr(Stdio::from(stderr_target));
 
     if cfg.prompt_flag.is_empty() {
         cmd.arg(prompt);
@@ -266,7 +267,8 @@ fn count_report_issues(report: &str) -> usize {
         if normalized.is_empty() {
             continue;
         }
-        if normalized.contains("[issue-") || normalized.starts_with("### findings") {
+
+        if normalized.starts_with("### findings") && !normalized.contains("no new issues") {
             continue;
         }
         if normalized.starts_with('-')
@@ -274,7 +276,7 @@ fn count_report_issues(report: &str) -> usize {
                 || normalized.contains("[high]")
                 || normalized.contains("[medium]")
                 || normalized.contains("[low]")
-                || normalized.starts_with("- [issue-"))
+                || normalized.contains("[issue-"))
         {
             count = count.saturating_add(1);
         }
